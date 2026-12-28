@@ -35,6 +35,8 @@ Each new finding is annotated on its file and line in the pull request.
 | `project-key` | empty | The project's key from its settings on Equall. Not a secret: pass it as a repository variable. |
 | `comment` | `false` | Comment on the pull request with the issues it introduces (see below). Needs `permissions: pull-requests: write`. |
 
+**npm settings.** The Action does not read the `.npmrc` file of the repository: registry, token, proxy or certificate settings kept there do not apply to equall-cli. Two ways to give them: `registry-url` in `actions/setup-node`, with `NODE_AUTH_TOKEN` when the registry needs a token, or `NPM_CONFIG_*` variables in the job's `env`, such as `NPM_CONFIG_REGISTRY` or `NPM_CONFIG_PROXY`.
+
 ## What blocks, and what does not
 
 | Finding | Blocks the pull request? | Shown as |
