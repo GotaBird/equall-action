@@ -117,6 +117,10 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail
+        # npx reads the settings and packages of the folder it starts from: start it from an empty
+        # one, and give the path to scan in full.
+        case "$SCAN_PATH" in /*) ;; *) SCAN_PATH="$PWD/$SCAN_PATH" ;; esac
+        cd "$(mktemp -d "${RUNNER_TEMP}/equall-run-XXXXXX")"
         result="${RUNNER_TEMP}/equall-result.json"
         rm -f "$result" "${RUNNER_TEMP}/equall-pr-url.txt" "${RUNNER_TEMP}/equall-engine-version.txt"
         if { [ "$REPORT" != "true" ] && [ "$COMMENT" != "true" ]; } || [ "${GITHUB_EVENT_NAME:-}" != "pull_request" ]; then
