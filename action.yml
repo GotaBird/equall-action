@@ -117,10 +117,11 @@ runs:
         ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail
-        # npx reads the settings and packages of the folder it starts from: start it from an empty
-        # one, and give the path to scan in full.
-        case "$SCAN_PATH" in /*) ;; *) SCAN_PATH="$PWD/$SCAN_PATH" ;; esac
-        cd "$(mktemp -d "${RUNNER_TEMP}/equall-run-XXXXXX")"
+        # Run equall-cli from a new empty folder, with the full path to scan. Two commands, so
+        # that the step stops when the folder cannot be created.
+        case "$SCAN_PATH" in /*|[A-Za-z]:[\\/]*) ;; *) SCAN_PATH="$PWD/$SCAN_PATH" ;; esac
+        run_dir=$(mktemp -d "${RUNNER_TEMP}/equall-run-XXXXXX")
+        cd "$run_dir"
         result="${RUNNER_TEMP}/equall-result.json"
         rm -f "$result" "${RUNNER_TEMP}/equall-pr-url.txt" "${RUNNER_TEMP}/equall-engine-version.txt"
         if { [ "$REPORT" != "true" ] && [ "$COMMENT" != "true" ]; } || [ "${GITHUB_EVENT_NAME:-}" != "pull_request" ]; then

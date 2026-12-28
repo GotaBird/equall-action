@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -36,7 +36,7 @@ function run(env) {
       ...env(root),
     }
     const { status, stderr } = spawnSync('bash', ['-c', equallStep()], { cwd: join(root, 'repo'), env: vars, encoding: 'utf8' })
-    const calls = readFileSync(vars.CALLS, 'utf8').trim().split('\n').map((line) => JSON.parse(line))
+    const calls = existsSync(vars.CALLS) ? readFileSync(vars.CALLS, 'utf8').trim().split('\n').map((line) => JSON.parse(line)) : []
     return { root, status, stderr, calls, repoStatus: execFileSync('ls', ['-A', join(root, 'repo')], { encoding: 'utf8' }).trim().split('\n') }
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -70,6 +70,15 @@ test('path keeps its meaning: relative to the repository, or absolute', () => {
   assert.equal(scanned(relative.calls[0]), join(relative.root, 'repo/apps/my site'))
   const absolute = run((root) => ({ SCAN_PATH: join(root, 'repo/apps') }))
   assert.equal(scanned(absolute.calls[0]), join(absolute.root, 'repo/apps'))
+  for (const path of ['D:\\a\\site', 'D:/a/site']) assert.equal(scanned(run(() => ({ SCAN_PATH: path })).calls[0]), path)
+})
+
+test('the step stops when the empty folder cannot be created', () => {
+  for (const vars of [{}, { ...pullRequest, COMMENT: 'true' }]) {
+    const { status, calls } = run((root) => ({ ...vars, RUNNER_TEMP: join(root, 'missing') }))
+    assert.notEqual(status, 0)
+    assert.deepEqual(calls, [])
+  }
 })
 
 test('the exit code is the one of the check', () => {
